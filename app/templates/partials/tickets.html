@@ -1,0 +1,16 @@
+{% if tickets %}
+  <table>
+    <tr><th>Ticket</th><th>Category</th><th>Status</th><th>Subject</th><th>Created</th></tr>
+    {% for t in tickets %}
+      <tr>
+        <td><strong>{{ t.id }}</strong></td>
+        <td>{{ t.category }}</td>
+        <td>{{ t.status }}</td>
+        <td>{{ t.subject }}</td>
+        <td class="muted">{{ t.created_at }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+{% else %}
+  <p class="muted">No tickets yet. Emails that need a human will create one here.</p>
+{% endif %}

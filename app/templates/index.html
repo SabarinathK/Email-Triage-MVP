@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Email Triage MVP</title>
+  <script src="/static/htmx.min.js"></script>
+  <style>
+    :root { --line: #d9dee5; --muted: #5c6773; --bg: #f6f8fa; --ink: #1b1f24; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 2rem 1rem; background: var(--bg); color: var(--ink);
+      font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin: 0 0 .35rem; }
+    .sub { color: var(--muted); margin: 0 0 1.25rem; font-size: .9rem; }
+    .card {
+      background: #fff; border: 1px solid var(--line); border-radius: 10px;
+      padding: 1.1rem 1.25rem; margin-bottom: 1.25rem;
+    }
+    .card h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em;
+               color: var(--muted); margin: 0 0 .8rem; }
+    textarea {
+      width: 100%; min-height: 130px; padding: .7rem; font: inherit;
+      border: 1px solid var(--line); border-radius: 8px; resize: vertical;
+    }
+    button {
+      font: inherit; padding: .5rem .9rem; border-radius: 8px; cursor: pointer;
+      border: 1px solid var(--line); background: #fff;
+    }
+    button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 600; }
+    .row { display: flex; gap: .5rem; align-items: center; margin-top: .7rem; flex-wrap: wrap; }
+    .samples { margin-top: .8rem; }
+    .samples span { font-size: .8rem; color: var(--muted); display: block; margin-bottom: .4rem; }
+    .samples button { font-size: .82rem; padding: .3rem .6rem; }
+    .badge {
+      display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em;
+      text-transform: uppercase; padding: .2rem .5rem; border-radius: 999px;
+    }
+    .badge.tracking { background: #ddf4ff; color: #0a4d8c; }
+    .badge.other { background: #fdeee0; color: #8a4b0a; }
+    .badge.ticket { background: #e8e3ff; color: #4338a8; }
+    .badge.ok { background: #dafbe1; color: #136b2b; }
+    pre.response {
+      white-space: pre-wrap; background: #f6f8fa; border: 1px solid var(--line);
+      border-radius: 8px; padding: .8rem; margin: .6rem 0 0; font-size: .88rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; }
+    ol.trace { margin: .5rem 0 0; padding-left: 1.2rem; font-size: .85rem; color: var(--muted); }
+    .muted { color: var(--muted); font-size: .88rem; }
+    .err { color: #a4272c; }
+    .htmx-indicator { opacity: 0; transition: opacity .15s; font-size: .85rem; color: var(--muted); }
+    .htmx-request .htmx-indicator { opacity: 1; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Email Triage MVP</h1>
+  <p class="sub">
+    Paste a customer email. A LangGraph workflow classifies it, looks up any tracking ID,
+    and either replies with tracking details or raises a ticket.
+    &middot;
+    {% if has_groq_key %}
+      Classifier: <strong>ChatGroq</strong> ({{ groq_model }})
+    {% else %}
+      Classifier: <strong>rules</strong> (no <code>GROQ_API_KEY</code> set)
+    {% endif %}
+  </p>
+
+  <div class="card">
+    <h2>Incoming email</h2>
+    <form hx-post="/process" hx-target="#result" hx-swap="innerHTML"
+          hx-indicator="#busy"
+          hx-on::after-request="htmx.trigger('#tickets', 'refresh')">
+      <textarea id="email_text" name="email_text"
+                placeholder="Paste the customer email here..."></textarea>
+      <div class="row">
+        <button type="submit" class="primary">Process email</button>
+        <span id="busy" class="htmx-indicator">Working&hellip;</span>
+      </div>
+    </form>
+
+    <div class="samples">
+      <span>Try a sample:</span>
+      <div class="row">
+        <button type="button" data-email="Hi, my order still hasn't turned up. The tracking number is TRK123456. Can you tell me where it is? Thanks, Sam">Tracking ID we know</button>
+        <button type="button" data-email="Hello, my parcel is very late and I don't have a tracking number. Please help me find it.">Tracking, no ID</button>
+        <button type="button" data-email="Please check tracking number TRK999999 for me, it says nothing on the website.">Tracking ID we don't know</button>
+        <button type="button" data-email="I would like a refund for last month's invoice, please.">Not a tracking email</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Result</h2>
+    <div id="result">
+      <p class="muted">Nothing processed yet.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Tickets</h2>
+    <div id="tickets" hx-get="/tickets" hx-trigger="load, refresh" hx-swap="innerHTML">
+      <p class="muted">Loading&hellip;</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('[data-email]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.getElementById('email_text').value = btn.dataset.email;
+    });
+  });
+</script>
+</body>
+</html>

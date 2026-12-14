@@ -1,0 +1,35 @@
+<div class="row" style="margin-top:0">
+  <span class="badge {{ result.classification }}">{{ result.classification }}</span>
+  <span class="muted">via {{ result.classifier_source }}</span>
+  {% if result.ticket_id %}
+    <span class="badge ticket">ticket {{ result.ticket_id }}</span>
+  {% else %}
+    <span class="badge ok">no ticket needed</span>
+  {% endif %}
+</div>
+
+{% if result.tracking_id %}
+  <p class="muted" style="margin:.7rem 0 0">
+    Tracking ID detected: <strong>{{ result.tracking_id }}</strong>
+    &middot;
+    {% if record %}details found{% else %}no details found in the tracking API{% endif %}
+  </p>
+{% endif %}
+
+{% if record %}
+  <table style="margin-top:.7rem">
+    <tr><th>Carrier</th><td>{{ record.carrier }}</td></tr>
+    <tr><th>Status</th><td>{{ record.status }}</td></tr>
+    <tr><th>Last update</th><td>{{ record.last_update }}</td></tr>
+    <tr><th>Estimated delivery</th><td>{{ record.eta or "not available" }}</td></tr>
+    <tr><th>Recipient</th><td>{{ record.recipient or "not available" }}</td></tr>
+  </table>
+{% endif %}
+
+<h2 style="margin-top:1.1rem">Response sent</h2>
+<pre class="response">{{ result.response_text }}</pre>
+
+<h2 style="margin-top:1.1rem">Workflow trace</h2>
+<ol class="trace">
+  {% for event in result.events %}<li>{{ event }}</li>{% endfor %}
+</ol>
